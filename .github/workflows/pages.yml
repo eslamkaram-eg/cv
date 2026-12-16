@@ -1,0 +1,43 @@
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build site
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          base=https://eslamkaram-eg.github.io/work-samples
+          for f in automation qa-testing web-design video-editing; do
+            curl -fsSL "$base/cv-$f.pdf" -o "_site/$f.pdf"
+            test -s "_site/$f.pdf"
+          done
+          {
+            printf '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
+            printf '<title>CV - Islam Karam</title>\n'
+            printf '<style>body{font:16px/1.7 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;max-width:640px;margin:48px auto;padding:0 20px;color:#111}li{margin:10px 0}a{color:#0f766e}</style>\n'
+            printf '<h1>Islam Karam</h1>\n<p>One page per track.</p>\n<ul>\n'
+            printf '<li><a href="automation.pdf">Automation and n8n</a></li>\n'
+            printf '<li><a href="qa-testing.pdf">QA and software testing</a></li>\n'
+            printf '<li><a href="web-design.pdf">Web design and build</a></li>\n'
+            printf '<li><a href="video-editing.pdf">Video editing</a></li>\n'
+            printf '</ul>\n<p>eslam.foda@outlook.com - github.com/eslamkaram-eg</p>\n'
+          } > _site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
